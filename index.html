@@ -2,29 +2,97 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101722">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f9fc">
   <meta name="description" content="Interactive multi-model ensemble meteograms with uncertainty, probabilities and box-whisker comparisons.">
-  <title>Ensemble Meteogram</title>
+  <title>Meteogram</title>
+  <meta name="apple-mobile-web-app-title" content="Meteogram">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip" href="#chart">Skip to forecast chart</a>
-  <header class="masthead">
-    <div>
-      <p class="eyebrow">Probabilistic weather guidance</p>
-      <h1 id="title">Ensemble Meteogram</h1>
-      <p id="submeta" class="meta" aria-live="polite">Loading forecast…</p>
-    </div>
-    <div id="freshness" class="status loading" role="status">Loading</div>
+  <a class="skip" href="#main">Skip to forecast</a>
+  <header class="topbar">
+    <button id="open-place" class="place" type="button" aria-haspopup="dialog"><h1 id="title">Meteogram</h1><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <nav class="tabs" aria-label="Views"><button type="button" data-tab="overview">Overview</button><button type="button" data-tab="explore">Explore</button></nav>
+    <button id="open-settings" class="icon-button" type="button" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h7M14 6h4M2 14h3M10 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="11.500" cy="6" r="2.500" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.500" cy="14" r="2.500" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Settings</span></button>
   </header>
 
-  <main>
-    <section class="controls" aria-label="Forecast controls">
-      <div class="search-row">
+  <main id="main">
+    <div id="err" class="notice error" role="alert" hidden></div>
+    <div id="note" class="notice" role="status" hidden></div>
+
+    <div id="overview">
+      <div id="overview-empty" class="notice" hidden>The overview needs a live ensemble forecast. Choose “Live forecast” or a “Latest ensemble” run in Settings, or use Explore.</div>
+      <section id="forecast-head" class="forecast-head" hidden>
+        <div class="story"><h2 id="headline" aria-live="polite"></h2><p id="summary"></p></div>
+        <div id="now" class="now" aria-label="Current conditions"></div>
+      </section>
+
+      <section id="next-hour" class="next-hour" aria-label="Rain in the next hour" hidden>
+        <div><h2 id="nh-title"></h2><p id="nh-detail"></p><p id="nh-source" class="nh-source"></p></div>
+        <div id="nh-chart"></div>
+      </section>
+
+      <section id="timeline" class="timeline" aria-label="Forecast timeline" hidden>
+        <div class="tl-tools"><div class="segmented" role="group" aria-label="Forecast range"><button type="button" data-range="48">2 days</button><button type="button" data-range="168">7 days</button><button type="button" data-range="360">15 days</button></div>
+          <div class="segmented" role="group" aria-label="Uncertainty detail"><button type="button" data-detail="range">Likely range</button><button type="button" data-detail="models">By model</button><button type="button" data-detail="members">Every forecast</button></div>
+          <p id="tl-time" aria-live="off"></p>
+        </div>
+        <div class="tl-frame"><div id="tl-gutter"></div><div class="tl-plot"><div id="tl-titles"></div><div id="tl-scroll"><svg id="tl-svg"></svg></div></div></div>
+        <div id="tl-legend" class="tl-legend"></div>
+      </section>
+
+      <section id="day-section" class="day-section" aria-label="Day by day" hidden>
+        <h2>Day by day</h2>
+        <p class="lead">Solid bars show the middle forecast. Faded ends show how much colder or warmer it could be. Open a day to see when, how much, and what each model says.</p>
+        <div id="days"></div>
+      </section>
+    </div>
+
+    <div id="explore" hidden>
+      <div class="explore-tools"><div class="segmented" role="group" aria-label="Forecast range"><button type="button" data-range="48">2 days</button><button type="button" data-range="168">7 days</button><button type="button" data-range="360">15 days</button></div><div class="segmented" role="group" aria-label="Chart style">
+            <button class="active" type="button" data-view="fan" aria-pressed="true">Fan</button>
+            <button type="button" data-view="box" aria-pressed="false">Box–whisker</button>
+          </div><label class="box-layout">Fan style <select id="fan-mode"><option value="members">Individual members</option><option value="percentiles">Per-model percentiles</option><option value="combined">Combined models · equal weight</option></select></label><label class="box-layout">Boxes <select id="box-mode"><option value="separate">Models side by side</option><option value="combined">Combined · equal weight</option></select></label></div>
+      <section id="daily" class="daily" aria-label="Daily forecast summary"></section>
+    <p id="type-legend" class="type-legend" hidden></p>
+    <details id="daily-help" class="daily-help" hidden>
+      <summary>How to read the day cards</summary>
+      <p id="type-help"></p>
+      <p>Weather clocks run midnight to midnight from the top:<i style="background:#f0a437;opacity:.45"></i><i style="background:#f0a437"></i>sun · paler means more cloud<i style="background:#7b6fc4;opacity:.35"></i><i style="background:#7b6fc4;opacity:.65"></i><i style="background:#7b6fc4"></i>rain · deeper means likelier (30 / 50 / 75% of members)<i style="background:#003b5c;opacity:.08"></i><i style="background:#003b5c;opacity:.17"></i><i style="background:#003b5c;opacity:.28"></i>night under the ☾ · deeper means clearer skies · blank daytime hours are cloudy but dry</p>
+    </details>
+
+    <section id="scenarios" class="scenarios" aria-label="Forecast scenarios" hidden></section>
+    <section id="patterns" class="scenarios patterns" aria-label="Pressure pattern chances" hidden></section>
+
+    <section class="chart-card" aria-label="Ensemble forecast charts">
+      <div id="legend" class="legend"></div>
+      <div id="chart" class="chart-wrap">
+        <canvas id="cv" tabindex="0" aria-describedby="chart-help"></canvas>
+        <div id="tip" class="tooltip" hidden></div>
+      </div>
+      <p id="chart-help" class="help">Move the pointer, tap, or use the left and right arrow keys to inspect a valid time. Each axis fits the data on screen. Shaded bands are night. Cumulative precipitation counts from the start of the chart.</p>
+    </section>
+
+
+      <details class="data-table">
+      <summary>Accessible forecast data</summary>
+      <div class="table-scroll"><table><caption id="table-caption">Forecast values at six-hour intervals</caption><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+    </details>
+    </div>
+  </main>
+
+  <dialog id="place-dialog" class="picker-dialog place-dialog" aria-labelledby="place-title">
+    <form method="dialog" class="dialog-head"><h2 id="place-title">Change place</h2><button aria-label="Close">×</button></form>
+    <div id="place-err" class="notice error" role="alert" hidden></div>
+    <div class="search-row">
         <label class="search-field" for="q">Find a place
           <input id="q" type="search" autocomplete="off" placeholder="Town, city or postcode">
         </label>
@@ -36,84 +104,41 @@
         </label>
         <button id="fav" type="button" title="Save to favourites">☆ Save</button>
       </div>
+  </dialog>
 
-      <div class="control-grid">
-        <fieldset id="model-set">
+  <dialog id="settings-dialog" class="drawer" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-head"><h2 id="settings-title">Settings</h2><button aria-label="Close">×</button></form>
+    <div class="drawer-body">
+      <fieldset id="model-set">
           <legend>Ensemble models</legend>
           <div id="models" class="checks"></div>
           <div id="model-runs" class="model-runs"></div>
           <label class="primary-model">Primary model <select id="primary"></select></label>
           <small class="field-help">Sets the forecast time axis, daily cards and detailed tooltip. Fan view shows every member from every selected model.</small>
         </fieldset>
-        <fieldset>
-          <legend>View</legend>
-          <div class="segmented" role="group" aria-label="Chart style">
-            <button class="active" type="button" data-view="fan" aria-pressed="true">Fan</button>
-            <button type="button" data-view="box" aria-pressed="false">Box–whisker</button>
-          </div>
-          <label class="box-layout">Fan style <select id="fan-mode"><option value="members">Individual members</option><option value="percentiles">Per-model percentiles</option><option value="combined">Combined models · equal weight</option></select></label>
-          <label class="box-layout">Boxes <select id="box-mode"><option value="separate">Models side by side</option><option value="combined">Combined · equal weight</option></select></label>
-        </fieldset>
-        <fieldset>
-          <legend>Range</legend>
-          <div class="segmented" role="group" aria-label="Forecast range">
-            <button type="button" data-range="48">48 h</button>
-            <button class="active" type="button" data-range="168">7 days</button>
-            <button type="button" data-range="360">15 days</button>
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Units &amp; time</legend>
+      <fieldset><legend>Units &amp; time</legend>
           <div class="inline-fields">
             <label>Units <select id="units"><option value="metric">Metric</option><option value="uk">UK</option><option value="us">US</option></select></label>
             <label>Time <select id="time-mode"><option value="local">Place local</option><option value="utc">UTC</option></select></label>
           </div>
         </fieldset>
-        <fieldset>
-          <legend>Rain probability</legend>
-          <label>Threshold <select id="rain-threshold"><option value="0.1">≥ 0.1 mm/h</option><option value="0.2" selected>≥ 0.2 mm/h</option><option value="1">≥ 1 mm/h</option><option value="5">≥ 5 mm/h</option></select></label>
-          <small class="field-help">Members reaching this amount in one hour count as rain. Daily cards show the peak hourly chance.</small>
+      <fieldset><legend>Rain probability</legend>
+          <label>Threshold <select id="rain-threshold"><option value="0.1">≥ 0.1 mm</option><option value="0.2" selected>≥ 0.2 mm</option><option value="1">≥ 1 mm</option><option value="5">≥ 5 mm</option></select></label>
+          <small class="field-help">The amount that counts as rain. The overview applies it to the period shown, such as 3 hours. A day counts as wet from 0.4 mm. Explore applies it to a single hour.</small>
         </fieldset>
-      </div>
-
-      <details class="more-controls">
-        <summary>Panels, seasonal, history and export</summary>
-        <div class="details-grid">
-          <fieldset><legend>Panels</legend><div id="panels" class="checks"></div></fieldset>
-          <fieldset class="history"><legend>Seasonal &amp; ERA5</legend>
+      <fieldset><legend>Chart panels</legend><div id="panels" class="checks"></div></fieldset>
+      <fieldset class="history"><legend>Seasonal &amp; ERA5</legend>
             <button id="seasonal" type="button">7-month seasonal ensemble</button>
             <label>From <input type="date" id="from"></label>
             <label>To <input type="date" id="to"></label>
             <button id="history" type="button">View ERA5 history</button>
             <button id="forecast" type="button">Live forecast</button>
           </fieldset>
-          <fieldset><legend>Share &amp; export</legend>
+      <fieldset><legend>Share &amp; export</legend>
             <div class="button-row"><button id="share" type="button">Copy link</button><button id="csv" type="button">CSV</button><button id="png" type="button">PNG</button></div>
           </fieldset>
-        </div>
-      </details>
-    </section>
-
-    <div id="err" class="notice error" role="alert" hidden></div>
-    <div id="note" class="notice" role="status" hidden></div>
-
-    <section id="current-conditions" class="current-conditions" aria-label="Current conditions" hidden></section>
-    <section id="daily" class="daily" aria-label="Daily forecast summary"></section>
-
-    <section class="chart-card" aria-label="Ensemble forecast charts">
-      <div id="legend" class="legend"></div>
-      <div id="chart" class="chart-wrap">
-        <canvas id="cv" tabindex="0" aria-describedby="chart-help"></canvas>
-        <div id="tip" class="tooltip" hidden></div>
-      </div>
-      <p id="chart-help" class="help">Move the pointer, tap, or use the left and right arrow keys to inspect a valid time.</p>
-    </section>
-
-    <details class="data-table">
-      <summary>Accessible forecast data</summary>
-      <div class="table-scroll"><table><caption id="table-caption">Forecast values at six-hour intervals</caption><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
-    </details>
-  </main>
+    </div>
+  </dialog>
 
   <dialog id="search-dialog" class="picker-dialog" aria-labelledby="search-title">
     <form method="dialog" class="dialog-head"><h2 id="search-title">Choose a matching place</h2><button aria-label="Close">×</button></form>
@@ -127,7 +152,9 @@
   </dialog>
 
   <footer>
+    <p><span id="freshness" role="status">Loading</span>. <span id="submeta" aria-live="polite"></span></p>
     <p>Forecast data from <a href="https://open-meteo.com/en/docs/ensemble-api" target="_blank" rel="noopener">Open-Meteo Ensemble API</a>, derived from the selected forecasting centres. ECMWF data is available under CC-BY-4.0. Historical values are ERA5 reanalysis: a model-assisted reconstruction, not direct observations.</p>
+    <p>The next-hour rain forecast is worked out in your browser from <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> radar. It carries recent rain forward along its motion, so it cannot foresee new showers forming.</p>
     <p>Native model output may be interpolated by Open-Meteo to hourly intervals. Guidance only—use official warnings and forecasts for safety-critical decisions.</p>
   </footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
