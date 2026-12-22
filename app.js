@@ -1,6 +1,7 @@
 import { MODEL_DEFS,VARIABLE_DEFS,API_VARIABLES,WEATHER_TYPES,TYPE_LIMITS,PRESSURE_REGIMES,lambGrid,pressurePatternChances,parseUtc,statsAt,circularMeanAt,equalWeightedStats,parsePlaceQuery,normalizeModel,niceScale,tickLabel,accumulateFrom,dayStarts,weatherTypeChances,scenarioClusters,convert,unitFor,compass,formatValue,nearestIndex,dailySummary,solarElevation } from './lib.mjs';
 import { renderOverview,resizeOverview } from './overview.js';
 import { loadRadar,renderRadar } from './radar.js';
+import { renderLoop } from './loop.js';
 import { windowSummary } from './insight.mjs';
 
 const API='https://ensemble-api.open-meteo.com/v1/ensemble';
@@ -134,7 +135,8 @@ async function refreshRadar(request=state.request){
   const {lat,lon}=state.location;let radar=null;try{radar=await loadRadar({lat,lon},state.controller?.signal)}catch{radar=null}
   if(request!==state.request)return;state.radar=radar;state.radarAt=Date.now();drawRadar();
 }
-function drawRadar(){if(state.mode!=='forecast'||state.tab!=='overview')return;const hour=Math.floor(Date.now()/36e5)*36e5;renderRadar(state.radar,{modelChance:windowSummary(state.outlook?.models||[],hour,hour+3*36e5)?.chance,noun:state.conditions?.temperature<=2?'rain or snow':'rain',formatTime:t=>formatDate(new Date(t),{hour:'2-digit',minute:'2-digit'})})}
+function drawRadar(){if(state.mode!=='forecast'||state.tab!=='overview')return;const hour=Math.floor(Date.now()/36e5)*36e5;renderRadar(state.radar,{modelChance:windowSummary(state.outlook?.models||[],hour,hour+3*36e5)?.chance,noun:state.conditions?.temperature<=2?'rain or snow':'rain',formatTime:radarTime});renderLoop(state.radar,radarTime)}
+const radarTime=t=>formatDate(new Date(t),{hour:'2-digit',minute:'2-digit'});
 setInterval(()=>{if(!document.hidden&&state.mode==='forecast')refreshRadar()},5*6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.mode==='forecast'&&Date.now()-(state.radarAt||0)>3*6e4)refreshRadar()});
 // History and seasonal data have no overview, so they always open in Explore.

@@ -68,23 +68,41 @@ export function estimateMotion(frames,{reach=16,stride=2}={}) {
 function random(seed) { let s=seed;const u=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};return()=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u()) }
 const quantile=(v,q)=>{const p=(v.length-1)*q,b=Math.floor(p);return v[b+1]===undefined?v[b]:v[b]+(p-b)*(v[b+1]-v[b])};
 
-// Rain at cell (px,py) for each minute offset from `now`. Each version varies the motion,
-// the starting picture and the strength, and drifts further from the best guess with time.
-export function nowcast(frames,{px,py,now,minutes=60,step=2,versions=90,cellKm=1.5,seed=11,motion=estimateMotion(frames)}) {
+// The forecast versions. Each varies the motion, the starting picture and the strength.
+function versionsOf(frames,{versions,cellKm,seed,motion}) {
   const normal=random(seed),v=motion||{x:0,y:0,spread:.35},wobble=Math.max(v.spread*.6,.1*Math.hypot(v.x,v.y),4/60/cellKm),recent=frames.slice(-3).reverse();
-  const members=Array.from({length:versions},(_,i)=>{const pick=recent[Math.min(recent.length-1,i%6<4?0:i%6-3)];return{pick,vx:v.x+wobble*normal(),vy:v.y+wobble*normal(),ox:normal(),oy:normal(),gain:normal()}});
-  const points=[];
+  return Array.from({length:versions},(_,i)=>{const pick=recent[Math.min(recent.length-1,i%6<4?0:i%6-3)];return{pick,vx:v.x+wobble*normal(),vy:v.y+wobble*normal(),ox:normal(),oy:normal(),gain:normal()}});
+}
+// Where a version looks for its rain at a time, and how much it scales it. The drift from the best guess grows.
+function reach(p,time,cellKm) {const lead=Math.max(0,(time-p.pick.time)/6e4),blur=(.7+lead*.045)/cellKm;return{dx:-p.vx*lead+p.ox*blur,dy:-p.vy*lead+p.oy*blur,gain:Math.exp(p.gain*Math.min(.6,lead*.01))}}
+
+// Rain at cell (px,py) for each minute offset from `now`.
+export function nowcast(frames,{px,py,now,minutes=60,step=2,versions=90,cellKm=1.5,seed=11,motion=estimateMotion(frames)}) {
+  const members=versionsOf(frames,{versions,cellKm,seed,motion}),points=[];
   for(let m=0;m<=minutes;m+=step){
     const time=now+m*6e4,rates=[];
     for(const p of members){
-      const lead=Math.max(0,(time-p.pick.time)/6e4),blur=(.7+lead*.045)/cellKm,rate=sample(p.pick.field,px-p.vx*lead+p.ox*blur,py-p.vy*lead+p.oy*blur);
-      if(rate!=null)rates.push(rate*Math.exp(p.gain*Math.min(.6,lead*.01)));
+      const r=reach(p,time,cellKm),rate=sample(p.pick.field,px+r.dx,py+r.dy);
+      if(rate!=null)rates.push(rate*r.gain);
     }
     if(rates.length<versions*.6){points.push({time,minute:m,chance:null});continue}
     rates.sort((a,b)=>a-b);const wet=rates.filter(r=>r>=WET);
     points.push({time,minute:m,chance:100*wet.length/rates.length,rate:quantile(rates,.5),p10:quantile(rates,.1),p90:quantile(rates,.9),ifWet:wet.length?quantile(wet,.5):0});
   }
   return {motion,points};
+}
+
+// The same forecast for a whole map at one time: the chance of rain (0 to 1, or -1 where it is
+// unknown) and the mean rate if it is wet, for each `step` cells of the box {x,y,width,height}.
+export function nowcastMap(frames,{box,time,step=2,versions=90,cellKm=1.5,seed=11,motion=estimateMotion(frames)}) {
+  const members=versionsOf(frames,{versions,cellKm,seed,motion}).map(p=>({field:p.pick.field,...reach(p,time,cellKm)}));
+  const width=Math.ceil(box.width/step),height=Math.ceil(box.height/step),chance=new Float32Array(width*height),rate=new Float32Array(width*height);
+  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const x=box.x+(i+.5)*step-.5,y=box.y+(j+.5)*step-.5;let known=0,wet=0,sum=0;
+    for(const m of members){let r=sample(m.field,x+m.dx,y+m.dy);if(r==null)continue;known++;r*=m.gain;if(r>=WET){wet++;sum+=r}}
+    const k=j*width+i;chance[k]=known<versions*.6?-1:wet/known;rate[k]=wet?sum/wet:0;
+  }
+  return {width,height,step,chance,rate};
 }
 
 // Distance and direction to the closest rain on the latest picture. Single stray cells are ignored.
