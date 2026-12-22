@@ -81,6 +81,10 @@ Open <http://localhost:8080>. Run the pure data/statistics tests with:
 npm test
 ```
 
+## Install on an iPhone
+
+Open the published site in Safari. Tap **Share**, then **Add to Home Screen**. The app opens without the browser bars and starts at the last place you used in it.
+
 ## Structure
 
 - `index.html` — semantic application shell

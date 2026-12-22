@@ -123,4 +123,11 @@ footer { max-width:1160px; margin:auto; padding:0 20px 36px; color:var(--ink-2);
   .day summary { grid-template-columns:minmax(0,1fr) auto auto 12px; gap:8px 16px; }.day summary::after { grid-column:4; }.d-type { grid-column:1/-1; grid-row:2; }.d-name { grid-row:1; grid-column:1; }.d-rain { grid-row:1; grid-column:2; text-align:right; }.d-gust { grid-row:1; grid-column:3; text-align:right; }.d-temp { grid-row:3; grid-column:1/-1; }.d-table th,.d-table td { padding-right:8px; font-size:13px; }.d-table thead th { white-space:normal; vertical-align:bottom; line-height:1.250; }.d-note { grid-column:1/-1; }
   .day-detail { padding-left:0; }
 }
+/* iPhone home-screen app: keep clear of the notch and the home bar */
+@supports (padding:env(safe-area-inset-top)) {
+  .topbar { padding-top:calc(8px + env(safe-area-inset-top)); }
+  footer { padding-bottom:calc(36px + env(safe-area-inset-bottom)); }
+  .drawer .dialog-head { padding-top:calc(16px + env(safe-area-inset-top)); }.drawer-body { padding-bottom:calc(32px + env(safe-area-inset-bottom)); }
+}
+@media (pointer:coarse) { input,select,.drawer select,.drawer input[type=date],.explore-tools select { font-size:16px; } } /* iOS zooms in on smaller fields */
 @media (prefers-reduced-motion:reduce) { * { transition:none!important; } }
