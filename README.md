@@ -2,6 +2,17 @@
 
 A static, installable weather tool for exploring forecast uncertainty. It compares several global ensemble prediction systems and renders either a traditional fan meteogram or side-by-side box–whisker plots.
 
+## Views
+
+**Overview** answers three questions: what is likely, how sure is it, and what is still open.
+
+- A headline and short summary, written from the ensemble members. They always cover the next week.
+- Rain in the next hour, from radar. It shows when rain should start or stop, how heavy it could be, and how likely it is.
+- One timeline for temperature, chance of rain and wind. Shading gets paler as the forecasts spread out. Switch it to one line per model, or to every forecast.
+- A day list. Solid temperature bars show the middle forecast and faded ends show the 10–90% range. Open a day for times of day and for what each model says.
+
+**Explore** holds the full charts, scenarios, pressure patterns, day cards and data table. History and seasonal data always open here. Models, units, history and export are in **Settings**.
+
 ## Features
 
 - ECMWF IFS and AIFS, NOAA GEFS, DWD ICON EPS and CMC GEPS
@@ -27,6 +38,23 @@ Models retain their own ensemble distributions. Members from different forecasti
 Combined box mode is an explicit exception: it constructs an equal-model-weight mixture by sampling the same quantile grid from each available model. This prevents larger ensembles from dominating simply because they contain more members. It is useful consensus guidance, not a calibrated grand ensemble.
 
 The primary model supplies the fan distribution, daily cards, detailed tooltip and master time axis. Other selected models are comparison overlays in fan mode and peers in box mode.
+
+## How the overview decides what to say
+
+The logic is in `insight.mjs`. It has no display code, and each model has equal weight.
+
+- **Temperature change.** For each hour, it compares the mean of the next 24 hours with the mean of the previous 24 hours. Whole days cancel the daily cycle. A change of 4 °C or more in the all-model mean is reported. Each member is then timed separately.
+- **Timing.** If the models' middle times are 6 hours or more apart, the summary names each model. Otherwise it gives a range when the 10–90% spread is 12 hours or more.
+- **Rain.** The overview treats three questions separately: whether it rains, when, and how much. A day counts as wet from 0.4 mm, the same limit as the "light rain" type, or from the threshold in Settings if that is higher. Timeline bars use the threshold for each 1, 3 or 6-hour period. Explore applies the threshold to a single hour.
+
+## Rain in the next hour
+
+`nowcast.mjs` holds the logic and `radar.js` loads and draws it.
+
+- **Source.** The last hour of radar comes from [RainViewer](https://www.rainviewer.com/api.html), at 10-minute steps. It is free for personal use only. The app rounds the place to 0.1° in these requests.
+- **Motion.** The app compares each picture with the one before it to find how the rain moved, then carries the latest pictures forward.
+- **Chance.** It runs 90 versions with slightly different motion, position, starting picture and strength. The chance is the share with at least 0.1 mm an hour.
+- **Limits.** It cannot foresee showers that form or die out. Where no radar covers the place, the app says so. Radar older than 35 minutes is not used.
 
 ## Weather types and scenarios
 
@@ -58,6 +86,10 @@ npm test
 - `index.html` — semantic application shell
 - `styles.css` — responsive presentation
 - `app.js` — API, state, interaction and canvas rendering
+- `overview.js` — headline, timeline and day list
+- `insight.mjs` — testable logic that turns members into statements
+- `radar.js` — radar loading and next-hour chart
+- `nowcast.mjs` — testable radar decoding, motion and next-hour chance
 - `lib.mjs` — model definitions and testable statistics/data helpers
 - `sw.js` / `manifest.webmanifest` — installable offline shell
 - `test/` — Node test suite

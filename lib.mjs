@@ -1,9 +1,9 @@
 export const MODEL_DEFS = [
-  { id:'ecmwf_ifs025', name:'ECMWF IFS', short:'IFS', members:51, horizon:360, color:'#c43b48' },
-  { id:'ecmwf_aifs025', name:'ECMWF AIFS', short:'AIFS', members:51, horizon:360, color:'#76519a' },
-  { id:'gfs025', name:'NOAA GEFS', short:'GEFS', members:31, horizon:240, color:'#007c91' },
-  { id:'icon_seamless', name:'DWD ICON EPS', short:'ICON', members:40, horizon:180, color:'#2e7d4f' },
-  { id:'gem_global', name:'CMC GEPS', short:'GEPS', members:21, horizon:384, color:'#b86f00' },
+  { id:'ecmwf_ifs025', name:'ECMWF IFS', short:'IFS', members:51, horizon:360, color:'#6a4ce2' },
+  { id:'ecmwf_aifs025', name:'ECMWF AIFS', short:'AIFS', members:51, horizon:360, color:'#e8622a' },
+  { id:'gfs025', name:'NOAA GEFS', short:'GEFS', members:31, horizon:240, color:'#00b894' },
+  { id:'icon_seamless', name:'DWD ICON EPS', short:'ICON', members:40, horizon:180, color:'#f2a600' },
+  { id:'gem_global', name:'CMC GEPS', short:'GEPS', members:21, horizon:384, color:'#ee7fac' },
 ];
 
 export const VARIABLE_DEFS = [
