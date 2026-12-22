@@ -12,6 +12,10 @@ A static, installable weather tool for exploring forecast uncertainty. It compar
 - Configurable rain probability thresholds
 - 48-hour, 7-day and 15-day views with synchronized pointer, touch and keyboard inspection
 - Daily ensemble summaries, model selection and explicit primary-model control
+- Weather-type chances on each day card: the share of members whose day is sunny, cloudy, light rain, rain, heavy rain or snow, plus frost and strong-gust chances
+- Scenarios: members grouped by how temperature and rainfall develop, each with a percentage; select one to highlight its members on the charts
+- Pressure patterns: the chance of each large-scale pattern (anticyclonic, cyclonic, or flow from each quarter) per day, from objective Lamb weather types
+- Axes that fit the data on screen, with round ticks, a minimum span per variable and a time axis that adapts from hours to years
 - Disambiguated place search, geolocation, a clickable global map, favourites and recents
 - Metric, UK and US units; location-local or UTC display
 - Shareable URLs, member-level CSV export and PNG export
@@ -23,6 +27,17 @@ Models retain their own ensemble distributions. Members from different forecasti
 Combined box mode is an explicit exception: it constructs an equal-model-weight mixture by sampling the same quantile grid from each available model. This prevents larger ensembles from dominating simply because they contain more members. It is useful consensus guidance, not a calibrated grand ensemble.
 
 The primary model supplies the fan distribution, daily cards, detailed tooltip and master time axis. Other selected models are comparison overlays in fan mode and peers in box mode.
+
+## Weather types and scenarios
+
+Both use every selected ensemble with at least five members. Each model has equal weight, so a large ensemble does not dominate.
+
+- **Weather types.** Each member's local day gets one type from its rain total, snowfall and mean daytime cloud. The limits are in `TYPE_LIMITS` in `lib.mjs`. The percentage is the share of members with that type.
+- **Scenarios.** Members are grouped with k-means on daily mean temperature and daily rain total, over the full days that all models cover in the selected range. The app shows two scenarios, or three when the third holds at least 10% of the weight and explains a real part of the spread. Names compare each scenario with the all-member average. The grouping uses a fixed seed, so the same data gives the same scenarios.
+
+- **Pressure patterns.** The app fetches member sea-level pressure at 16 points, six-hourly. It types each member's daily mean field with the Jenkinson–Collison method (objective Lamb weather types). Places in or near the British Isles use the standard grid centred on 55°N 5°W. Other places between 30°N and 70°N use a grid centred on the place. The 27 types are grouped into seven patterns; a hybrid type such as anticyclonic-westerly counts half to each part.
+
+These figures are raw member counts. They are not calibrated probabilities.
 
 ## Run locally
 

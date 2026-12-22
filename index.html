@@ -72,7 +72,7 @@
         <fieldset>
           <legend>Rain probability</legend>
           <label>Threshold <select id="rain-threshold"><option value="0.1">≥ 0.1 mm/h</option><option value="0.2" selected>≥ 0.2 mm/h</option><option value="1">≥ 1 mm/h</option><option value="5">≥ 5 mm/h</option></select></label>
-          <small class="field-help">Members reaching this amount in one hour count as rain. Daily cards show the peak hourly chance.</small>
+          <small class="field-help">Members reaching this amount in one hour count as rain. Day cards show the peak hourly chance.</small>
         </fieldset>
       </div>
 
@@ -99,6 +99,15 @@
 
     <section id="current-conditions" class="current-conditions" aria-label="Current conditions" hidden></section>
     <section id="daily" class="daily" aria-label="Daily forecast summary"></section>
+    <p id="type-legend" class="type-legend" hidden></p>
+    <details id="daily-help" class="daily-help" hidden>
+      <summary>How to read the day cards</summary>
+      <p id="type-help"></p>
+      <p>Weather clocks run midnight to midnight from the top:<i style="background:#f0a437;opacity:.45"></i><i style="background:#f0a437"></i>sun · paler means more cloud<i style="background:#7b6fc4;opacity:.35"></i><i style="background:#7b6fc4;opacity:.65"></i><i style="background:#7b6fc4"></i>rain · deeper means likelier (30 / 50 / 75% of members)<i style="background:#003b5c;opacity:.08"></i><i style="background:#003b5c;opacity:.17"></i><i style="background:#003b5c;opacity:.28"></i>night under the ☾ · deeper means clearer skies · blank daytime hours are cloudy but dry</p>
+    </details>
+
+    <section id="scenarios" class="scenarios" aria-label="Forecast scenarios" hidden></section>
+    <section id="patterns" class="scenarios patterns" aria-label="Pressure pattern chances" hidden></section>
 
     <section class="chart-card" aria-label="Ensemble forecast charts">
       <div id="legend" class="legend"></div>
@@ -106,7 +115,7 @@
         <canvas id="cv" tabindex="0" aria-describedby="chart-help"></canvas>
         <div id="tip" class="tooltip" hidden></div>
       </div>
-      <p id="chart-help" class="help">Move the pointer, tap, or use the left and right arrow keys to inspect a valid time.</p>
+      <p id="chart-help" class="help">Move the pointer, tap, or use the left and right arrow keys to inspect a valid time. Each axis fits the data on screen. Shaded bands are night. Cumulative precipitation counts from the start of the chart.</p>
     </section>
 
     <details class="data-table">
