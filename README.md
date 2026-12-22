@@ -56,6 +56,12 @@ The logic is in `insight.mjs`. It has no display code, and each model has equal 
 - **Chance.** It runs 90 versions with slightly different motion, position, starting picture and strength. The chance is the share with at least 0.1 mm an hour.
 - **Limits.** It cannot foresee showers that form or die out. Where no radar covers the place, the app says so. Radar older than 35 minutes is not used.
 
+### Radar loop
+
+The map under the next-hour forecast plays the last 30 minutes of radar, then the next hour in 10-minute steps. The forecast steps use the same 90 versions as the next-hour chart: colour shows how heavy the rain would be, and it fades as fewer versions have rain there. Grey marks places where the rain is unknown, because it would come from outside the radar picture. With reduced motion switched on, the loop waits for you to press play.
+
+The map is drawn from [Natural Earth](https://www.naturalearthdata.com/) (public domain). `tools/build-map.mjs` cuts it into the tiles in `map/`.
+
 ## Weather types and scenarios
 
 Both use every selected ensemble with at least five members. Each model has equal weight, so a large ensemble does not dominate.
@@ -94,6 +100,7 @@ Open the published site in Safari. Tap **Share**, then **Add to Home Screen**. T
 - `insight.mjs` — testable logic that turns members into statements
 - `radar.js` — radar loading and next-hour chart
 - `nowcast.mjs` — testable radar decoding, motion and next-hour chance
+- `loop.js` / `map.mjs` — animated radar map, and its testable map helpers
 - `lib.mjs` — model definitions and testable statistics/data helpers
 - `sw.js` / `manifest.webmanifest` — installable offline shell
 - `test/` — Node test suite

@@ -24,7 +24,7 @@ export async function loadRadar({lat,lon},signal) {
   const wanted=new Set(),frames=await Promise.all(recent.map(async f=>{const url=`${maps.host}${f.path}/512/${ZOOM}/${la}/${lo}/2/0_0.png`;wanted.add(url);if(!fields.has(url))fields.set(url,decodeField(await pixels(url,512,signal),512,CELLS));return{time:f.time*1e3,field:fields.get(url)}}));
   for(const key of fields.keys())if(!wanted.has(key))fields.delete(key);
   const cellKm=40075*Math.cos(lat*Math.PI/180)/WORLD;
-  return {status:'ok',frames,px,py,cellKm,motion:estimateMotion(frames),time:frames.at(-1).time};
+  return {status:'ok',lat,lon,frames,px,py,cellKm,motion:estimateMotion(frames),time:frames.at(-1).time};
 }
 
 const COMPASS={N:'north',NE:'north-east',E:'east',SE:'south-east',S:'south',SW:'south-west',W:'west',NW:'north-west'};
